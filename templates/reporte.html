@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte de Acciones - SGC Presupuesto</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; }
+        .main-header { background-color: #4CAF50; color: white; padding: 15px 30px; font-size: 1.5em; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .container { background-color: #ffffff; border: 1px solid #ddd; border-radius: .25rem; box-shadow: 0 0 10px rgba(0,0,0,0.05); padding: 20px; margin: 2em; }
+        h1, h2 { color: #333; border-bottom: 2px solid #6c757d; padding-bottom: 10px; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #007bff; text-decoration: none; font-weight: bold; }
+        .date-filter-form { background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+        .date-filter-form input[type="date"] { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .date-filter-form button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; }
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: center; margin-bottom: 30px; }
+        .summary-box { background-color: #e9ecef; padding: 20px; border-radius: 8px; }
+        .summary-box .count { font-size: 2.5em; font-weight: bold; }
+        .summary-box .label { font-size: 1.2em; color: #6c757d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #dee2e6; padding: 10px; text-align: left; }
+        th { background-color: #6c757d; color: white; }
+    </style>
+</head>
+<body>
+    <div class="main-header">
+        SGC Presupuesto - Reporte de Acciones
+    </div>
+
+    <div class="container">
+        <a href="/" class="back-link">&larr; Volver al Tablero Principal</a>
+        <h1>Reporte de Actividad</h1>
+
+        <form method="get" action="/reporte" class="date-filter-form">
+            <label for="fecha_inicio">Desde:</label>
+            <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+            <label for="fecha_fin">Hasta:</label>
+            <input type="date" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+            <button type="submit">Filtrar</button>
+        </form>
+
+        <h2>Resumen del Periodo</h2>
+        <div class="summary-grid">
+            <div class="summary-box">
+                <div class="count" style="color: #28a745;">{{ resumen.Aprobado }}</div>
+                <div class="label">Aprobados</div>
+            </div>
+            <div class="summary-box">
+                <div class="count" style="color: #dc3545;">{{ resumen.Rechazado }}</div>
+                <div class="label">Rechazados</div>
+            </div>
+            <div class="summary-box">
+                <div class="count" style="color: #17a2b8;">{{ resumen.Visto }}</div>
+                <div class="label">Vistos</div>
+            </div>
+        </div>
+
+        <h2>Detalle de Acciones</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>N° Suministro</th>
+                    <th>Acción Realizada</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for accion in acciones %}
+                <tr>
+                    <!-- INICIO: CORRECCIÓN DE ACCESO A DATOS -->
+                    <td>{{ accion[2] }}</td> <!-- La fecha está en la 3ª posición (índice 2) -->
+                    <td>{{ accion[0] }}</td> <!-- El número está en la 1ª posición (índice 0) -->
+                    <td>{{ accion[1] }}</td> <!-- La acción está en la 2ª posición (índice 1) -->
+                    <!-- FIN: CORRECCIÓN DE ACCESO A DATOS -->
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" style="text-align: center;">No se encontraron acciones para el rango de fechas seleccionado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

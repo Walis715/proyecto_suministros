@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC Presupuesto</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; }
+        .main-header { background-color: #4CAF50; color: white; padding: 15px 30px; font-size: 1.5em; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .container { background-color: #ffffff; border: 1px solid #ddd; border-radius: .25rem; box-shadow: 0 0 10px rgba(0,0,0,0.05); padding: 20px; margin: 2em; }
+        
+        h1 {
+            background-color: #6c757d;
+            color: white;
+            padding: 15px;
+            margin: -20px -20px 20px -20px;
+            border-top-left-radius: .25rem;
+            border-top-right-radius: .25rem;
+            font-size: 1.5em;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title-group { display: flex; align-items: baseline; }
+        .header-counts { font-size: 0.8em; font-weight: normal; color: #e9ecef; margin-left: 15px; }
+        .header-actions { display: flex; gap: 10px; }
+        .header-link { color: white; font-size: 0.7em; font-weight: bold; text-decoration: none; border: 1px solid white; padding: 5px 10px; border-radius: 4px; transition: background-color 0.2s; }
+        .header-link:hover { background-color: rgba(255, 255, 255, 0.2); text-decoration: none; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: #4CAF50; color: white; border: 1px solid #3e8e41; padding: 12px; font-weight: bold; text-align: left; }
+        td { border: 1px solid #dee2e6; padding: 10px; vertical-align: middle; font-weight: bold; color: #000000; }
+        .estado-nuevo { background-color: #f2f2f2 !important; }
+        .estado-visto { background-color: #ffffe0 !important; }
+        a { color: #0d6efd; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .filter-container { background-color: #e9ecef; padding: 15px; border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; border: 1px solid #ddd; }
+        .filter-container input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .filter-container button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        .filter-container button:hover { background-color: #0069d9; }
+        .boton-accion { background-color: #17a2b8; border: none; color: white; padding: 5px 10px; text-align: center; text-decoration: none; display: inline-block; font-size: 14px; border-radius: 4px; cursor: pointer; }
+        th.sortable a { color: white; }
+        .sort-arrow { float: right; }
+
+        /* ESTILO PARA LOS SALDOS NEGATIVOS */
+        .saldo-negativo { color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="main-header">
+        SGC Presupuesto
+    </div>
+
+    <div class="container">
+        <h1>
+            <div class="header-title-group">
+                <span>Suministros para revisar</span>
+                <span class="header-counts">
+                    TOTAL: {{ counts.total }} &nbsp;-&nbsp; NUEVOS: {{ counts.nuevos }} &nbsp;-&nbsp; VISTOS: {{ counts.vistos }}
+                </span>
+            </div>
+            
+            <div class="header-actions">
+                <a href="/publicidad" class="header-link">Ver Publicidad (3.6.1.0)</a>
+                <a href="/reporte_publicidad" class="header-link" style="background-color: #28a745;">Reporte Publicidad</a>
+                <a href="/reporte_general" class="header-link" style="background-color: #007bff;">Reporte General</a>
+                <a href="/reporte" class="header-link">Reporte Actividad</a>
+            </div>
+        </h1>
+
+        <form method="get" action="/">
+            <div class="filter-container">
+                <input type="text" name="filtro_numero" placeholder="Filtrar por Número..." value="{{ search_values.numero }}">
+                <input type="text" name="filtro_caratula" placeholder="Filtrar por Carátula..." value="{{ search_values.caratula }}">
+                <input type="text" name="filtro_jurisdiccion" placeholder="Filtrar por Jurisdicción..." value="{{ search_values.jurisdiccion }}">
+                <input type="text" name="filtro_categoria" placeholder="Filtrar por Categoría..." value="{{ search_values.categoria }}">
+                <input type="text" name="filtro_gasto" placeholder="Filtrar por Gasto..." value="{{ search_values.gasto }}">
+                <button type="submit">Buscar</button>
+            </div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="sortable"><a href="?sort_by=Número&order={% if sort_info.by == 'Número' %}{{ next_order }}{% else %}desc{% endif %}&{{ request.args.to_dict() | urlencode }}">Número<span class="sort-arrow">{% if sort_info.by == 'Número' %}{% if sort_info.order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</span></a></th>
+                    <th>Carátula</th>
+                    <th>Monto</th>
+                    <th>Jurisdicción</th>
+                    <th>Categoría</th>
+                    <th>Gasto</th>
+                    <th>Fuente</th>
+                    <th>Saldo Disponible</th> <!-- NUEVA COLUMNA -->
+                    <th class="sortable"><a href="?sort_by=Fecha_Mod&order={% if sort_info.by == 'Fecha_Mod' %}{{ next_order }}{% else %}desc{% endif %}&{{ request.args.to_dict() | urlencode }}">Fecha<span class="sort-arrow">{% if sort_info.by == 'Fecha_Mod' %}{% if sort_info.order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</span></a></th>
+                    <th>Referente</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in suministros %}
+                <tr class="{% if s.estado == 'Nuevo' %}estado-nuevo{% elif s.estado == 'Visto' %}estado-visto{% endif %}">
+                    <td><a href="/suministro/{{ s.Número }}/{{ s.Ejercicio }}?{{ request.query_string.decode('utf-8') }}">{{ s.Número }}</a></td>
+                    <td>{{ s.Caratula }}</td>
+                    <td>{{ s.Monto }}</td>
+                    <td>{{ s.Nombre_Jurisdicción }}</td>
+                    <td>{{ s.Categoria }}</td>
+                    <td>{{ s.Gasto }}</td>
+                    <td>{{ s.Fuente }}</td>
+                    
+                    <!-- INICIO: CAMBIO CLAVE -->
+                    <!-- Mostramos el saldo y le aplicamos la clase si contiene un '-' -->
+                    <td class="{% if s.Saldo and s.Saldo is string and '-' in s.Saldo %}saldo-negativo{% endif %}">
+                        {{ s.Saldo }}
+                    </td>
+                    <!-- FIN: CAMBIO CLAVE -->
+
+                    <td>{{ s.Fecha_Mod }}</td>
+                    <td>{{ s.Referente }}</td>
+                    <td>{{ s.estado }}</td>
+                    <td>
+                        {% if s.estado == 'Nuevo' %}
+                            <a href="/marcar_visto/{{ s.Número }}?{{ request.query_string.decode('utf-8') }}" class="boton-accion">Marcar como Visto</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

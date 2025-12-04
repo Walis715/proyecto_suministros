@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Comparación de Suministros</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; background-color: #f4f6f9; }
+        .main-container { max-width: 1600px; margin: auto; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #007bff; text-decoration: none; font-weight: bold; font-size: 1.2em; }
+        
+        /* Contenedor principal de la comparación */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        .supply-column {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            border: 1px solid #ddd;
+            display: flex; /* Para alinear el formulario al final */
+            flex-direction: column; /* Apilar elementos verticalmente */
+        }
+        h1, h2, h3 { color: #333; border-bottom: 2px solid #6c757d; padding-bottom: 10px; }
+        h2 { background-color: #f8f9fa; padding: 10px; margin: -20px -20px 20px -20px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        .info-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 20px; }
+        .info-item { background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 5px solid #17a2b8; }
+        .info-item strong { display: block; color: #555; margin-bottom: 5px; }
+        .info-item p { margin: 0; white-space: pre-wrap; word-wrap: break-word; } /* Para respetar saltos de línea */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: top; }
+        th { background-color: #6c757d; color: white; }
+        .text-right { text-align: right; }
+        .no-wrap { white-space: nowrap; }
+        
+        /* Recuadro para la variación */
+        .variation-box {
+            grid-column: 1 / -1; /* Ocupa todo el ancho */
+            text-align: center;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: white;
+            font-size: 1.5em;
+        }
+        .variation-box .label { font-size: 0.8em; opacity: 0.9; display: block; }
+        .variation-box .value { font-size: 2em; font-weight: bold; }
+        /* Colores dinámicos para la variación */
+        .increase { background-color: #dc3545; } /* Rojo para aumento */
+        .decrease { background-color: #28a745; } /* Verde para disminución */
+        .neutral { background-color: #6c757d; }  /* Gris para sin cambios */
+
+        /* --- INICIO: NUEVOS ESTILOS PARA EL FORMULARIO DE ACCIÓN --- */
+        .action-form-container {
+            margin-top: auto; /* Empuja el formulario hacia abajo */
+            padding-top: 20px; 
+            border-top: 2px solid #f0f0f0;
+        }
+        .action-button { display: block; width: 100%; padding: 15px; border-radius: 5px; text-align: center; color: white; text-decoration: none; font-weight: bold; font-size: 16px; border: none; cursor: pointer; }
+        .approve-button { background-color: #4CAF50; }
+        .disapprove-button { background-color: #f44336; }
+        /* --- FIN: NUEVOS ESTILOS PARA EL FORMULARIO DE ACCIÓN --- */
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <a href="/publicidad" class="back-link">&larr; Volver a la lista de Publicidad</a>
+        <h1>Comparativa de Suministro</h1>
+
+        <!-- Recuadro de Variación Porcentual -->
+        <div class="comparison-grid">
+            <div class="variation-box {% if variacion.valor > 0 %}increase{% elif variacion.valor < 0 %}decrease{% else %}neutral{% endif %}">
+                <span class="label">Variación de Importe Total</span>
+                <span class="value">{{ variacion.texto }}</span>
+            </div>
+        </div>
+
+        <div class="comparison-grid">
+            <!-- Columna del Suministro Actual -->
+            <div class="supply-column">
+                <div>
+                    <h2>Suministro Actual: #{{ actual.numero }} ({{ actual.ejercicio }})</h2>
+                    <div class="info-grid">
+                        <div class="info-item"><strong>Importe Total:</strong><p style="font-size: 1.2em; font-weight: bold;">{{ actual.importe }}</p></div>
+                        <div class="info-item"><strong>Observaciones (Carátula):</strong><p>{{ actual.observaciones }}</p></div>
+                        <div class="info-item"><strong>Jurisdicción:</strong><p>{{ actual.jurisdiccion_nombre }}</p></div>
+                    </div>
+                    
+                    <h3>Ítems del Suministro</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="text-right">Cant.</th>
+                                <th>Unidad</th>
+                                <th>Descripción</th>
+                                <th class="text-right">C. Unit.</th>
+                                <th class="text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in actual.lista_items %}
+                            <tr>
+                                <td class="text-right">{{ item.cantidad }}</td>
+                                <td>{{ item.unidad }}</td>
+                                <td>{{ item.descripcion }}</td>
+                                <td class="text-right no-wrap">{{ item.costo_unitario }}</td>
+                                <td class="text-right no-wrap">{{ item.subtotal }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-form-container">
+                    <h3>Acciones del Pedido Actual</h3>
+                    <form action="/accionar/{{ actual.numero }}/{{ actual.ejercicio }}?{{ request.query_string.decode('utf-8') }}" method="post">
+                        <div class="info-grid" style="grid-template-columns: 1fr;">
+                            <div class="info-item" style="border-left-color: #6c757d;">
+                                <strong>Observaciones para la Acción:</strong>
+                                <textarea name="observaciones" rows="3" style="width: 100%; padding: 10px; font-size: 1em; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px;" placeholder="Escribe aquí una observación o justificación..."></textarea>
+                            </div>
+                        </div>
+                        <div class="info-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div>
+                                <button type="submit" name="accion" value="aprobar" class="action-button approve-button">APROBAR</button>
+                            </div>
+                            <div>
+                                <button type="submit" name="accion" value="desaprobar" class="action-button disapprove-button">DESAPROBAR</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Columna del Suministro Anterior -->
+            <div class="supply-column">
+                {% if anterior %}
+                    <div>
+                        <h2>Suministro Anterior: #{{ anterior.numero }} ({{ anterior.ejercicio }})</h2>
+                        <div class="info-grid">
+                            <div class="info-item"><strong>Importe Total:</strong><p style="font-size: 1.2em; font-weight: bold;">{{ anterior.importe }}</p></div>
+                            <div class="info-item"><strong>Observaciones (Carátula):</strong><p>{{ anterior.observaciones }}</p></div>
+                            <div class="info-item"><strong>Jurisdicción:</strong><p>{{ anterior.jurisdiccion_nombre }}</p></div>
+                        </div>
+                        
+                        <h3>Ítems del Suministro</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="text-right">Cant.</th>
+                                    <th>Unidad</th>
+                                    <th>Descripción</th>
+                                    <th class="text-right">C. Unit.</th>
+                                    <th class="text-right">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in anterior.lista_items %}
+                                <tr>
+                                    <td class="text-right">{{ item.cantidad }}</td>
+                                    <td>{{ item.unidad }}</td>
+                                    <td>{{ item.descripcion }}</td>
+                                    <td class="text-right no-wrap">{{ item.costo_unitario }}</td>
+                                    <td class="text-right no-wrap">{{ item.subtotal }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <h2>Suministro Anterior</h2>
+                    <div class="info-item" style="border-left-color: #ffc107;">
+                        <strong>Aviso:</strong>
+                        <p>No se encontró información para un pedido anterior asociado a este suministro.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

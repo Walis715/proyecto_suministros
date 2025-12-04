@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF--8">
+    <title>Detalle del Suministro #{{ detalles_actual.numero }}</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; background-color: #f9f9f9; }
+        .container { max-width: 1600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1, h2, h3, h4 { color: #333; border-bottom: 2px solid #4CAF50; padding-bottom: 10px; }
+        h2 { background-color: #f8f9fa; padding: 10px; margin-top: 30px; border-radius: 5px;}
+        h4 { border-bottom: none; padding-bottom: 5px; margin-top: 15px; font-size: 1.1em; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .info-item { background-color: #f2f2f2; padding: 15px; border-radius: 5px; }
+        .info-item strong { display: block; color: #555; margin-bottom: 5px; }
+        .info-item p { white-space: pre-wrap; word-wrap: break-word; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: top; }
+        th { background-color: #4CAF50; color: white; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #008CBA; text-decoration: none; font-weight: bold; }
+        .text-right { text-align: right; }
+        .no-wrap { white-space: nowrap; }
+        .action-button { display: block; width: 100%; padding: 15px; border-radius: 5px; text-align: center; color: white; text-decoration: none; font-weight: bold; font-size: 16px; border: none; cursor: pointer; }
+        .approve-button { background-color: #4CAF50; }
+        .disapprove-button { background-color: #f44336; }
+        .file-list { list-style-type: none; padding: 0; }
+        .file-list li { margin-bottom: 10px; }
+        .file-list a { text-decoration: none; color: #0056b3; font-weight: bold; }
+        .file-list a:hover { text-decoration: underline; }
+
+        /* --- ESTILOS PARA LA SECCIÓN DE COMPARACIÓN --- */
+        .comparison-section h2 { background-color: #e9ecef; border-color: #6c757d;}
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+        .supply-column { background-color: #ffffff; padding: 15px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e0e0e0; }
+        .supply-column h3 {
+            color: #333;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 8px;
+            margin-top: 0;
+        }
+        .supply-column .info-item { border-left: 5px solid #007bff; }
+        .supply-column-anterior .info-item { border-left: 5px solid #6c757d; }
+        
+        .variation-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            color: white;
+        }
+        .variation-box .label { font-size: 0.8em; opacity: 0.9; display: block; }
+        .variation-box .value { font-size: 1.8em; font-weight: bold; }
+        .increase { background-color: #dc3545; }
+        .decrease { background-color: #28a745; }
+        .neutral { background-color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/?{{ request.query_string.decode('utf-8') }}" class="back-link">&larr; Volver a la lista</a>
+        <h1>Detalle del Suministro #{{ detalles_actual.numero }}</h1>
+
+        {% if detalles_anterior %}
+            <!-- ########## VISTA CON COMPARACIÓN ########## -->
+            <div class="comparison-section">
+                <h2>Comparativa con Suministro Anterior</h2>
+                <div class="comparison-grid">
+                    <div class="variation-box {% if variacion.valor > 0 %}increase{% elif variacion.valor < 0 %}decrease{% else %}neutral{% endif %}">
+                        <span class="label">Variación de Importe Total</span>
+                        <span class="value">{{ variacion.texto }}</span>
+                    </div>
+
+                    <div class="supply-column">
+                        <h3>Suministro Actual (#{{ detalles_actual.numero }})</h3>
+                        <div class="info-item"><strong>Importe:</strong> <p style="font-weight:bold;">{{ detalles_actual.importe }}</p></div>
+                        <div class="info-item"><strong>Observaciones:</strong> <p>{{ detalles_actual.observaciones }}</p></div>
+                        <h4>Ítems</h4>
+                        <!-- INICIO: TABLA DE ÍTEMS ACTUALIZADA -->
+                        <table>
+                            <thead><tr><th class="text-right">Cant.</th><th>Unidad</th><th>Descripción</th><th class="text-right">C. Unitario</th><th class="text-right">Subtotal</th></tr></thead>
+                            <tbody>
+                                {% for item in detalles_actual.lista_items %}
+                                <tr><td class="text-right">{{ item.cantidad }}</td><td>{{ item.unidad }}</td><td>{{ item.descripcion }}</td><td class="text-right no-wrap">{{ item.costo_unitario }}</td><td class="text-right no-wrap">{{ item.subtotal }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <!-- FIN: TABLA DE ÍTEMS ACTUALIZADA -->
+                    </div>
+
+                    <div class="supply-column supply-column-anterior">
+                        <h3>Suministro Anterior (#{{ detalles_anterior.numero }})</h3>
+                        <div class="info-item"><strong>Importe:</strong> <p style="font-weight:bold;">{{ detalles_anterior.importe }}</p></div>
+                        <div class="info-item"><strong>Observaciones:</strong> <p>{{ detalles_anterior.observaciones }}</p></div>
+                        <h4>Ítems</h4>
+                        <!-- INICIO: TABLA DE ÍTEMS ACTUALIZADA -->
+                        <table>
+                            <thead><tr><th class="text-right">Cant.</th><th>Unidad</th><th>Descripción</th><th class="text-right">C. Unitario</th><th class="text-right">Subtotal</th></tr></thead>
+                            <tbody>
+                                {% for item in detalles_anterior.lista_items %}
+                                <tr><td class="text-right">{{ item.cantidad }}</td><td>{{ item.unidad }}</td><td>{{ item.descripcion }}</td><td class="text-right no-wrap">{{ item.costo_unitario }}</td><td class="text-right no-wrap">{{ item.subtotal }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <!-- FIN: TABLA DE ÍTEMS ACTUALIZADA -->
+                    </div>
+                </div>
+            </div>
+
+            <h2>Detalles Adicionales del Suministro Actual</h2>
+            <div class="info-grid">
+                <div class="info-item"><strong>N° de Oficina:</strong><p>{{ detalles_actual.oficina }}</p></div>
+                <div class="info-item"><strong>GASTO:</strong><p style="font-weight: bold; font-size: 1.2em;">{{ detalles_actual.gasto_unificado }}</p></div>
+                <div class="info-item">
+                    <strong>Pedido Anterior (Referencia):</strong>
+                    <p style="font-weight: bold; font-size: 1.1em;">Ejercicio: {{ detalles_actual.pedido_anterior_ejercicio }} - Número: {{ detalles_actual.pedido_anterior_numero }}</p>
+                </div>
+                <div class="info-item">
+                     <strong>Jurisdicción:</strong>
+                    <p><b>Código:</b> {{ detalles_actual.jurisdiccion_codigo }}<br><b>Nombre:</b> {{ detalles_actual.jurisdiccion_nombre }}</p>
+                </div>
+                <!-- INICIO: CAMPO DE FUENTE AÑADIDO -->
+                <div class="info-item">
+                    <strong>Fuente de Financiamiento:</strong>
+                    <p><b>Código:</b> {{ detalles_actual.fuente_codigo }}<br><b>Origen:</b> {{ detalles_actual.fuente_origen }}</p>
+                </div>
+                <!-- FIN: CAMPO DE FUENTE AÑADIDO -->
+            </div>
+            
+        {% else %}
+            <!-- ########## VISTA SIMPLE (SIN COMPARACIÓN) ########## -->
+            <h2>Información General</h2>
+            <div class="info-grid">
+                <div class="info-item"><strong>N° de Oficina:</strong><p>{{ detalles_actual.oficina }}</p></div>
+                <div class="info-item"><strong>GASTO:</strong><p style="font-weight: bold; font-size: 1.2em;">{{ detalles_actual.gasto_unificado }}</p></div>
+                <div class="info-item">
+                     <strong>Jurisdicción:</strong>
+                    <p><b>Código:</b> {{ detalles_actual.jurisdiccion_codigo }}<br><b>Nombre:</b> {{ detalles_actual.jurisdiccion_nombre }}</p>
+                </div>
+                 <!-- INICIO: CAMPO DE FUENTE AÑADIDO (TAMBIÉN EN VISTA SIMPLE) -->
+                <div class="info-item">
+                    <strong>Fuente de Financiamiento:</strong>
+                    <p><b>Código:</b> {{ detalles_actual.fuente_codigo }}<br><b>Origen:</b> {{ detalles_actual.fuente_origen }}</p>
+                </div>
+                 <!-- FIN: CAMPO DE FUENTE AÑADIDO -->
+                <div class="info-item" style="grid-column: 1 / -1;"><strong>Observaciones:</strong><p>{{ detalles_actual.observaciones }}</p></div>
+            </div>
+             <h2>Ítems del Suministro</h2>
+            <table>
+                <thead><tr><th class="text-right">Cantidad</th><th>Unidad</th><th>Descripción</th><th class="text-right">Costo Unitario</th><th class="text-right">Subtotal</th></tr></thead>
+                <tbody>
+                    {% for item in detalles_actual.lista_items %}
+                    <tr><td class="text-right">{{ item.cantidad }}</td><td>{{ item.unidad }}</td><td>{{ item.descripcion }}</td><td class="text-right no-wrap">{{ item.costo_unitario }}</td><td class="text-right no-wrap">{{ item.subtotal }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <!-- El resto de la información es común a ambas vistas -->
+        
+        <h2>Archivos Adjuntos</h2>
+        <div class="info-grid">
+            <div class="info-item" style="grid-column: 1 / -1;">
+                <ul class="file-list">
+                    {% for archivo in detalles_actual.archivos %}
+                    <li><a href="{{ archivo.url }}" target="_blank">{{ archivo.nombre }}</a></li>
+                    {% else %}
+                    <li>No se encontraron archivos adjuntos.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <h2>Estado Presupuestario</h2>
+        <table>
+            <thead><tr><th>Inciso</th><th>P. Principal</th><th>P. Parcial</th><th>Denominación</th><th class="text-right">Importe</th><th class="text-right">Saldo</th></tr></thead>
+            <tbody>
+                {% for item in detalles_actual.presupuesto %}
+                <tr>
+                    <td>{{ item.inciso }}</td>
+                    <td>{{ item.p_principal }}</td>
+                    <td>{{ item.p_parcial }}</td>
+                    <td>{{ item.denominacion }}</td>
+                    <td class="text-right no-wrap">{{ item.importe }}</td>
+                    <td class="text-right no-wrap">
+                        {{ item.saldo }}
+                        {% if '-' in item.saldo %}<span style="color: #dc3545; font-weight: bold; font-size: 1.2em; margin-left: 8px;">&#10060;</span>
+                        {% else %}<span style="color: #28a745; font-weight: bold; font-size: 1.2em; margin-left: 8px;">&#9989;</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Acciones del Pedido</h2>
+        <form action="/accionar/{{ detalles_actual.numero }}/{{ detalles_actual.ejercicio }}?{{ request.query_string.decode('utf-8') }}" method="post">
+            <div class="info-grid" style="grid-template-columns: 1fr;">
+                <div class="info-item">
+                    <strong>Observaciones:</strong>
+                    <textarea name="observaciones" rows="4" style="width: 100%; padding: 10px; font-size: 1em; border: 1px solid #ccc; border-radius: 4px;" placeholder="Escribe aquí una observación o justificación..."></textarea>
+                </div>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <button type="submit" name="accion" value="aprobar" class="action-button approve-button">APROBAR</button>
+                </div>
+                <div class="info-item">
+                    <button type="submit" name="accion" value="desaprobar" class="action-button disapprove-button">DESAPROBAR</button>
+                </div>
+            </div>
+        </form>
+        
+    </div>
+</body>
+</html>

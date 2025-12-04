@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte General de Aprobados - SGC Presupuesto</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; }
+        .main-header { background-color: #007bff; color: white; padding: 15px 30px; font-size: 1.5em; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .container { background-color: #ffffff; border: 1px solid #ddd; border-radius: .25rem; box-shadow: 0 0 10px rgba(0,0,0,0.05); padding: 20px; margin: 2em; }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #007bff; text-decoration: none; font-weight: bold; }
+        .filter-form { background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+        .filter-form input[type="date"] { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .filter-form button, .export-button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 1em; }
+        .export-button { background-color: #17a2b8; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+        th, td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
+        th { background-color: #343a40; color: white; }
+        .variation-increase { color: #dc3545; font-weight: bold; }
+        .variation-decrease { color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="main-header">
+        SGC Presupuesto - Reporte General de Aprobados
+    </div>
+
+    <div class="container">
+        <a href="/" class="back-link">&larr; Volver al Tablero Principal</a>
+        <h1>
+            <span>Reporte Comparativo General (No Publicidad)</span>
+            <a href="/exportar_general?fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}" class="export-button">Exportar a Excel</a>
+        </h1>
+
+        <form method="get" action="/reporte_general" class="filter-form">
+            <label for="fecha_inicio">Desde:</label>
+            <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+            <label for="fecha_fin">Hasta:</label>
+            <input type="date" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+            <button type="submit">Generar Reporte</button>
+        </form>
+        
+        <p><strong>Atención:</strong> La generación de este reporte puede tardar varios minutos dependiendo del número de suministros aprobados en el período seleccionado.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha Aprobación</th>
+                    <th>Suministro Aprobado</th>
+                    <th>Importe</th>
+                    <th>Jurisdicción</th>
+                    <th>Carátula (Observaciones)</th>
+                    <th>Suministro Anterior</th>
+                    <th>Importe Anterior</th>
+                    <th>Variación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in reporte %}
+                <tr>
+                    <td>{{ item.fecha_aprobacion }}</td>
+                    <td><b>#{{ item.numero_aprobado }}</b> ({{ item.ejercicio_aprobado }})</td>
+                    <td>{{ item.importe_aprobado }}</td>
+                    <td>{{ item.jurisdiccion }}</td>
+                    <td style="max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ item.observaciones_aprobado }}">{{ item.observaciones_aprobado }}</td>
+                    <td>#{{ item.numero_anterior }} ({{ item.ejercicio_anterior }})</td>
+                    <td>{{ item.importe_anterior }}</td>
+                    <td class="{% if item.variacion.startswith('+') %}variation-increase{% elif item.variacion.startswith('-') %}variation-decrease{% endif %}">
+                        {{ item.variacion }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center;">No se encontraron suministros aprobados (que no sean de publicidad) para el rango de fechas seleccionado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
